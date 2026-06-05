@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Follow the Flame — Parasympathetic Pathways</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0704;
+  --amber: #c8902a;
+  --amber-dim: #8a5e12;
+  --amber-glow: rgba(200,144,42,0.18);
+  --amber-pale: #f0d898;
+  --smoke: #f0e6c8;
+  --muted: #8a7a5a;
+  --panel: rgba(20,15,8,0.88);
+  --border: rgba(200,144,42,0.22);
+  --red: #e05030;
+  --green: #5ab87a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;min-height:100vh;background:var(--bg);font-family:'Lato',sans-serif;color:var(--smoke);overflow-x:hidden}
+
+/* ── SCENE BACKGROUND ── */
+#scene-bg {
+  position:fixed;inset:0;z-index:0;
+  background:var(--bg);
+  transition:background 1.2s ease;
+}
+#scene-img {
+  position:absolute;inset:0;
+  background-size:cover;background-position:center;
+  opacity:0;transition:opacity 1.4s ease;
+  filter:sepia(40%) brightness(0.45) contrast(1.1);
+}
+#scene-img.visible{opacity:1}
+#scene-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(to bottom, rgba(10,7,4,0.55) 0%, rgba(10,7,4,0.2) 50%, rgba(10,7,4,0.75) 100%);
+}
+#scene-vignette{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at center, transparent 30%, rgba(10,7,4,0.7) 100%);
+}
+/* loading shimmer on bg */
+.bg-loading::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 0%,rgba(200,144,42,.06) 50%,transparent 100%);
+  animation:shimmer 1.8s infinite;
+}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+/* ── CANDLE FLAME ── */
+#candle-wrap{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;
+  pointer-events:none;
+}
+.candle-body{
+  width:14px;height:50px;
+  background:linear-gradient(to bottom,#e8d090,#c8a050,#9a7030);
+  border-radius:3px 3px 1px 1px;
+  box-shadow:0 0 8px rgba(200,144,42,0.3);
+}
+.flame-wrap{position:relative;width:18px;height:32px}
+.flame-outer{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:18px;height:32px;
+  background:radial-gradient(ellipse at 50% 80%,#fff8e0 0%,#ffd060 30%,#ff8020 65%,transparent 100%);
+  border-radius:50% 50% 30% 30%;
+  animation:flicker 2.1s ease-in-out infinite alternate;
+  filter:blur(0.5px);
+}
+.flame-inner{
+  position:absolute;bottom:2px;left:50%;transform:translateX(-50%);
+  width:8px;height:16px;
+  background:radial-gradient(ellipse at 50% 80%,#fff 0%,#ffe090 60%,transparent 100%);
+  border-radius:50% 50% 30% 30%;
+  animation:flicker-inner 1.7s ease-in-out infinite alternate;
+}
+.flame-glow{
+  position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);
+  width:40px;height:40px;
+  background:radial-gradient(ellipse,rgba(255,180,40,0.5) 0%,transparent 70%);
+  animation:glow-pulse 2.1s ease-in-out infinite alternate;
+}
+@keyframes flicker{
+  0%{height:32px;width:18px;opacity:1}
+  33%{height:28px;width:16px;opacity:0.92;transform:translateX(-50%) rotate(-2deg)}
+  66%{height:34px;width:20px;opacity:1;transform:translateX(-50%) rotate(1deg)}
+  100%{height:30px;width:17px;opacity:0.96}
+}
+@keyframes flicker-inner{
+  0%{height:16px}50%{height:14px}100%{height:18px}
+}
+@keyframes glow-pulse{
+  0%{opacity:0.6;transform:translateX(-50%) scale(1)}
+  100%{opacity:1;transform:translateX(-50%) scale(1.15)}
+}
+
+/* health bar */
+#health-bar-wrap{
+  position:fixed;top:16px;left:50%;transform:translateX(-50%);
+  z-index:50;display:flex;align-items:center;gap:10px;
+  background:rgba(10,7,4,0.7);border:1px solid var(--border);
+  border-radius:20px;padding:6px 14px;backdrop-filter:blur(8px);
+}
+#health-track{width:120px;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden}
+#health-fill{height:100%;border-radius:3px;background:var(--amber);transition:width 0.6s ease, background 0.6s ease}
+#health-label{font-size:11px;color:var(--muted);font-family:'Lato',sans-serif;letter-spacing:.06em}
+
+/* timer ring */
+#timer-wrap{
+  position:fixed;top:12px;right:20px;z-index:50;
+}
+#timer-svg circle{transition:stroke-dashoffset 1s linear;stroke-linecap:round}
+#timer-num{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:13px;font-weight:700;color:var(--amber);font-family:'Lato',sans-serif;
+}
+
+/* ── SCREENS ── */
+.screen{position:relative;z-index:10;min-height:100vh;display:none;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1rem}
+.screen.active{display:flex}
+
+/* ── LANDING ── */
+#screen-landing{text-align:center;gap:2rem}
+.brand{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);animation:fadeUp 1s ease both}
+.main-title{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(38px,8vw,72px);font-weight:400;
+  color:var(--smoke);line-height:1;
+  animation:fadeUp 1s .15s ease both;
+}
+.main-title em{color:var(--amber);font-style:normal}
+.main-sub{font-size:13px;color:var(--muted);letter-spacing:.1em;animation:fadeUp 1s .25s ease both}
+
+.candle-row{display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;animation:fadeUp 1s .35s ease both}
+.candle-card{
+  cursor:pointer;text-align:center;padding:1.25rem 1rem;
+  border:1px solid var(--border);border-radius:10px;
+  background:rgba(20,15,8,0.6);backdrop-filter:blur(6px);
+  transition:border-color .25s, background .25s, transform .25s;
+  width:140px;
+}
+.candle-card:hover{border-color:var(--amber);background:rgba(30,20,8,0.8);transform:translateY(-3px)}
+.candle-card.chosen{border-color:var(--amber);background:rgba(30,20,8,0.9);box-shadow:0 0 20px rgba(200,144,42,0.2)}
+.cc-flame{font-size:28px;margin-bottom:8px;display:block;animation:flicker-soft 2s infinite alternate}
+@keyframes flicker-soft{from{opacity:.8}to{opacity:1}}
+.cc-name{font-size:10px;color:var(--amber);letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px;font-family:'Lato',sans-serif}
+.cc-ganglion{font-size:12px;color:var(--smoke);font-family:'Cormorant Garamond',serif}
+.cc-cn{font-size:10px;color:var(--muted);margin-top:3px}
+
+/* avatar row */
+.avatar-row{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;animation:fadeUp 1s .45s ease both}
+.avatar-pick{
+  cursor:pointer;padding:.75rem;border-radius:8px;
+  border:1px solid var(--border);background:rgba(20,15,8,0.5);
+  transition:all .2s;font-size:28px;text-align:center;min-width:60px;
+}
+.avatar-pick:hover{border-color:var(--amber);transform:scale(1.08)}
+.avatar-pick.chosen{border-color:var(--amber);background:rgba(30,20,8,0.8)}
+.avatar-label{font-size:10px;color:var(--muted);margin-top:4px;display:block}
+
+.start-btn{
+  padding:12px 40px;border-radius:8px;border:none;
+  background:linear-gradient(135deg,#c8902a,#9a6010);
+  color:#0a0704;font-size:15px;font-weight:700;letter-spacing:.08em;
+  font-family:'Lato',sans-serif;cursor:pointer;
+  transition:all .2s;animation:fadeUp 1s .55s ease both;
+  box-shadow:0 4px 20px rgba(200,144,42,0.35);
+}
+.start-btn:disabled{opacity:.35;cursor:default}
+.start-btn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(200,144,42,0.45)}
+
+/* ── GAME SCREEN ── */
+#screen-game{
+  display:none;flex-direction:row;align-items:stretch;
+  padding:0;min-height:100vh;gap:0;
+}
+#screen-game.active{display:flex}
+
+/* left panel */
+.game-left{
+  width:220px;flex-shrink:0;
+  background:rgba(10,7,4,0.75);backdrop-filter:blur(10px);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;align-items:center;
+  padding:80px 1rem 2rem;gap:16px;
+}
+.avatar-display{
+  font-size:56px;
+  transition:transform .5s cubic-bezier(.34,1.56,.64,1), filter .3s;
+  filter:drop-shadow(0 0 12px rgba(200,144,42,0.4));
+}
+.avatar-display.step-forward{animation:step-fwd .6s cubic-bezier(.34,1.56,.64,1)}
+.avatar-display.step-back{animation:step-back .4s ease}
+@keyframes step-fwd{0%{transform:scale(1)}50%{transform:scale(1.15) translateY(-6px)}100%{transform:scale(1)}}
+@keyframes step-back{0%{transform:scale(1)}25%{transform:scale(0.9) translateX(-8px)}75%{transform:scale(0.95) translateX(6px)}100%{transform:scale(1)}}
+
+.progress-track{width:100%;display:flex;flex-direction:column;gap:6px}
+.prog-step{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 10px;border-radius:6px;
+  border:1px solid transparent;font-size:12px;color:var(--muted);
+  transition:all .3s;
+}
+.prog-step.done{border-color:var(--green);color:var(--green);background:rgba(90,184,122,0.1)}
+.prog-step.current{border-color:var(--amber);color:var(--amber);background:rgba(200,144,42,0.1);font-weight:700}
+.prog-step .step-dot{width:8px;height:8px;border-radius:50%;background:currentColor;flex-shrink:0}
+.prog-step.done .step-dot{background:var(--green)}
+
+.pathway-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-top:auto}
+.pathway-name{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--amber);text-align:center}
+
+/* right panel — questions */
+.game-right{
+  flex:1;display:flex;flex-direction:column;justify-content:center;
+  padding:90px 3rem 100px;max-width:600px;margin:0 auto;gap:1.5rem;
+}
+.step-label{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.question-text{
+  font-family:'Cormorant Garamond',serif;
+  font-size:clamp(20px,3.5vw,28px);font-weight:600;
+  color:var(--smoke);line-height:1.35;
+  animation:slideUp .35s ease both;
+}
+.answers-grid{display:flex;flex-direction:column;gap:10px;animation:slideUp .35s .08s ease both}
+.answer-btn{
+  padding:13px 18px;border-radius:8px;border:1px solid var(--border);
+  background:rgba(20,15,8,0.6);backdrop-filter:blur(6px);
+  color:var(--smoke);font-size:14px;font-family:'Lato',sans-serif;
+  text-align:left;cursor:pointer;
+  transition:border-color .2s, background .2s, transform .15s;
+}
+.answer-btn:hover:not(:disabled){border-color:var(--amber);background:rgba(30,20,8,0.8);transform:translateX(4px)}
+.answer-btn.correct{border-color:var(--green);background:rgba(90,184,122,0.15);color:var(--green)}
+.answer-btn.wrong{border-color:var(--red);background:rgba(224,80,48,0.12);color:var(--red)}
+.answer-btn:disabled{cursor:default}
+
+.next-btn{
+  align-self:flex-start;padding:10px 28px;border-radius:6px;border:1px solid var(--amber);
+  background:transparent;color:var(--amber);font-size:13px;font-weight:700;
+  font-family:'Lato',sans-serif;cursor:pointer;letter-spacing:.06em;
+  transition:all .2s;opacity:0;pointer-events:none;
+}
+.next-btn.visible{opacity:1;pointer-events:auto}
+.next-btn:hover{background:rgba(200,144,42,0.12);transform:translateX(4px)}
+
+.fact-box{
+  padding:12px 16px;border-radius:8px;border-left:3px solid var(--amber);
+  background:rgba(200,144,42,0.08);
+  font-size:13px;color:var(--smoke);line-height:1.5;
+  opacity:0;transition:opacity .4s;
+}
+.fact-box.show{opacity:1}
+
+/* ── RESCUE overlay ── */
+#rescue-overlay{
+  position:fixed;inset:0;z-index:80;
+  background:radial-gradient(ellipse at center,rgba(200,100,20,0.35) 0%,rgba(10,7,4,0.95) 100%);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:1.5rem;padding:2rem;text-align:center;
+}
+#rescue-overlay.active{display:flex}
+.rescue-title{
+  font-family:'Cormorant Garamond',serif;font-size:36px;color:var(--amber);
+  animation:pulse-glow 1.5s ease-in-out infinite alternate;
+}
+@keyframes pulse-glow{from{text-shadow:0 0 10px rgba(200,144,42,0.3)}to{text-shadow:0 0 30px rgba(200,144,42,0.8)}}
+.rescue-q{font-size:18px;color:var(--smoke);max-width:500px;font-family:'Cormorant Garamond',serif;line-height:1.4}
+.rescue-answers{display:flex;flex-direction:column;gap:8px;width:100%;max-width:420px}
+.rescue-btn{
+  padding:12px 18px;border-radius:8px;border:1px solid var(--border);
+  background:rgba(20,15,8,0.8);color:var(--smoke);font-size:14px;
+  font-family:'Lato',sans-serif;cursor:pointer;text-align:left;transition:all .2s;
+}
+.rescue-btn:hover:not(:disabled){border-color:var(--amber)}
+.rescue-btn.correct{border-color:var(--green);color:var(--green);background:rgba(90,184,122,0.15)}
+.rescue-btn.wrong{border-color:var(--red);color:var(--red);background:rgba(224,80,48,0.12)}
+
+/* ── END SCREEN ── */
+#screen-end{text-align:center;gap:2rem}
+.end-title{font-family:'Cormorant Garamond',serif;font-size:54px;color:var(--amber);animation:fadeUp .8s ease both}
+.score-badge{
+  font-size:48px;font-weight:700;color:var(--smoke);
+  background:rgba(200,144,42,0.1);border:2px solid var(--amber);
+  border-radius:50%;width:100px;height:100px;display:flex;align-items:center;justify-content:center;
+  font-family:'Cormorant Garamond',serif;margin:0 auto;
+  animation:fadeUp .8s .1s ease both;
+}
+.end-summary{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;animation:fadeUp .8s .2s ease both;max-width:600px}
+.end-card{
+  padding:1rem;border-radius:8px;border:1px solid var(--border);
+  background:rgba(20,15,8,0.7);text-align:left;flex:1;min-width:130px;max-width:160px;
+}
+.end-card-name{font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--amber);margin-bottom:4px}
+.end-card-effect{font-size:11px;color:var(--muted);line-height:1.4}
+.share-txt{
+  font-size:12px;color:var(--muted);background:rgba(20,15,8,0.7);
+  border:1px solid var(--border);border-radius:6px;padding:10px 16px;
+  cursor:pointer;transition:border-color .2s;max-width:420px;word-break:break-all;
+}
+.share-txt:hover{border-color:var(--amber);color:var(--smoke)}
+.restart-btn{
+  padding:10px 28px;border-radius:6px;border:1px solid var(--amber);
+  background:transparent;color:var(--amber);font-size:13px;font-weight:700;
+  font-family:'Lato',sans-serif;cursor:pointer;transition:all .2s;
+  animation:fadeUp .8s .35s ease both;
+}
+.restart-btn:hover{background:rgba(200,144,42,0.12)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+@media(max-width:680px){
+  .game-left{display:none}
+  .game-right{padding:90px 1.5rem 100px}
+}
+</style>
+</head>
+<body>
+
+<!-- Scene BG -->
+<div id="scene-bg">
+  <div id="scene-img"></div>
+  <div id="scene-overlay"></div>
+  <div id="scene-vignette"></div>
+</div>
+
+<!-- Health bar -->
+<div id="health-bar-wrap" style="display:none">
+  <span id="health-label-icon">🕯</span>
+  <div id="health-track"><div id="health-fill" style="width:100%"></div></div>
+  <span style="font-size:10px;color:var(--muted)">Flame</span>
+</div>
+
+<!-- Timer -->
+<div id="timer-wrap" style="display:none;position:relative">
+  <svg id="timer-svg" width="44" height="44">
+    <circle cx="22" cy="22" r="18" fill="none" stroke="rgba(200,144,42,0.15)" stroke-width="3"/>
+    <circle id="timer-ring" cx="22" cy="22" r="18" fill="none" stroke="#c8902a" stroke-width="3"
+      stroke-dasharray="113" stroke-dashoffset="0" transform="rotate(-90 22 22)"/>
+  </svg>
+  <div id="timer-num">20</div>
+</div>
+
+<!-- Candle -->
+<div id="candle-wrap" style="display:none">
+  <div class="flame-wrap">
+    <div class="flame-glow"></div>
+    <div class="flame-outer"></div>
+    <div class="flame-inner"></div>
+  </div>
+  <div class="candle-body"></div>
+</div>
+
+<!-- LANDING -->
+<div class="screen active" id="screen-landing">
+  <div class="brand">Head &amp; Neck · Parasympathetic Nervous System</div>
+  <div class="main-title">Follow the <em>Flame</em></div>
+  <div class="main-sub">Trace the nerve. Light the path. Reach the organ.</div>
+
+  <div style="font-size:12px;color:var(--muted);text-align:center">Choose your pathway</div>
+  <div class="candle-row" id="candle-row"></div>
+
+  <div style="font-size:12px;color:var(--muted);text-align:center">Choose your avatar</div>
+  <div class="avatar-row" id="avatar-row"></div>
+
+  <button class="start-btn" id="start-btn" disabled onclick="startGame()">Light the candle</button>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="screen-game">
+  <div class="game-left">
+    <div class="avatar-display" id="avatar-display">🎓</div>
+    <div class="progress-track" id="progress-track"></div>
+    <div class="pathway-label">PATHWAY</div>
+    <div class="pathway-name" id="pathway-name-display"></div>
+  </div>
+  <div class="game-right">
+    <div class="step-label" id="step-label">Step 1 of 4</div>
+    <div class="question-text" id="question-text"></div>
+    <div class="answers-grid" id="answers-grid"></div>
+    <div class="fact-box" id="fact-box"></div>
+    <button class="next-btn" id="next-btn" onclick="nextStep()">Continue →</button>
+  </div>
+</div>
+
+<!-- RESCUE -->
+<div id="rescue-overlay">
+  <div class="rescue-title">🕯 Flame Fading…</div>
+  <div class="rescue-q" id="rescue-q"></div>
+  <div class="rescue-answers" id="rescue-answers"></div>
+</div>
+
+<!-- END -->
+<div class="screen" id="screen-end">
+  <div class="end-title">Flame Carried</div>
+  <div class="score-badge" id="score-badge">0</div>
+  <div class="end-summary" id="end-summary"></div>
+  <div class="share-txt" id="share-txt" onclick="copyShare()"></div>
+  <button class="restart-btn" onclick="restartGame()">Try another pathway</button>
+</div>
+
+<script>
+// ─── PATHWAY DATA ───────────────────────────────────────────────
+const PATHWAYS = [
+  {
+    id:'ciliary', name:'The Lash', ganglion:'Ciliary Ganglion', cn:'CN III',
+    color:'#d4a830', emoji:'🕯',
+    etym:'Latin cilia — eyelashes',
+    summary:'Miosis · Accommodation',
+    steps:[
+      {
+        label:'Origin',
+        q:'Where do the preganglionic parasympathetic fibres for the ciliary ganglion originate?',
+        answers:['Edinger-Westphal nucleus (CN III)','Dorsal nucleus of vagus','Superior salivatory nucleus','Inferior salivatory nucleus'],
+        correct:0, fact:'The Edinger-Westphal nucleus is the preganglionic parasympathetic nucleus of CN III, located in the midbrain periaqueductal grey.',
+        imgPrompt:'Human midbrain cross-section anatomy, Edinger-Westphal nucleus location, medical illustration, sepia tones, anatomical textbook'
+      },
+      {
+        label:'Foramen',
+        q:'Through which opening do CN III fibres enter the orbit to reach the ciliary ganglion?',
+        answers:['Superior orbital fissure','Optic canal','Inferior orbital fissure','Foramen rotundum'],
+        correct:0, fact:'CN III passes through the superior orbital fissure along with CN IV, V1, and CN VI to enter the orbital cavity.',
+        imgPrompt:'Human skull base superior orbital fissure anatomy, medical illustration, orbital bones, warm sepia tones, anatomical cross section'
+      },
+      {
+        label:'Synapse',
+        q:'Where do the preganglionic fibres synapse?',
+        answers:['Ciliary ganglion (in the orbit)','Pterygopalatine ganglion','Superior cervical ganglion','Otic ganglion'],
+        correct:0, fact:'The ciliary ganglion lies within the posterior orbit, lateral to the optic nerve. It is one of four parasympathetic ganglia of the head.',
+        imgPrompt:'Human orbit anatomy, ciliary ganglion location, posterior orbit, optic nerve, medical illustration, warm amber sepia tones'
+      },
+      {
+        label:'End organ',
+        q:'Which two muscles are innervated by postganglionic fibres from the ciliary ganglion?',
+        answers:['Sphincter pupillae & ciliary muscle','Dilator pupillae & levator palpebrae','Lateral rectus & superior oblique','Lacrimal gland & nasal mucosa'],
+        correct:0, fact:'Sphincter pupillae causes miosis (pupil constriction) and the ciliary muscle controls accommodation by adjusting lens curvature.',
+        imgPrompt:'Human eye anterior segment anatomy, iris sphincter pupillae muscle, ciliary muscle, medical illustration, cross section, warm tones'
+      }
+    ],
+    rescue:{q:'The ciliary ganglion is located in which cavity?',answers:['Orbital cavity','Infratemporal fossa','Pterygopalatine fossa','Middle ear'],correct:0}
+  },
+  {
+    id:'pterygopalatine', name:'The Wing', ganglion:'Pterygopalatine Ganglion', cn:'CN VII (Greater Petrosal)',
+    color:'#8a5eb8', emoji:'🕯',
+    etym:'Greek pteryx — wing',
+    summary:'Lacrimation · Nasal &amp; palatine secretion',
+    steps:[
+      {
+        label:'Origin',
+        q:'Which nucleus provides preganglionic input to the pterygopalatine ganglion?',
+        answers:['Superior salivatory nucleus (CN VII)','Inferior salivatory nucleus (CN IX)','Edinger-Westphal nucleus (CN III)','Dorsal nucleus of vagus'],
+        correct:0, fact:'The superior salivatory nucleus in the pons gives rise to preganglionic fibres that travel via the nervus intermedius portion of CN VII.',
+        imgPrompt:'Human brainstem pons anatomy, superior salivatory nucleus, facial nerve CN VII, medical illustration, sepia anatomical style'
+      },
+      {
+        label:'Foramen',
+        q:'Through which foramen does the greater petrosal nerve exit the middle cranial fossa?',
+        answers:['Hiatus of the facial canal','Foramen ovale','Foramen spinosum','Internal acoustic meatus'],
+        correct:0, fact:'The greater petrosal nerve exits the facial canal hiatus on the anterior surface of the petrous temporal bone, crosses the middle cranial fossa floor.',
+        imgPrompt:'Human skull base middle cranial fossa, hiatus of facial canal, petrous temporal bone anatomy, medical illustration, warm sepia'
+      },
+      {
+        label:'Synapse',
+        q:'Where do the fibres synapse after joining the nerve of the pterygoid canal?',
+        answers:['Pterygopalatine ganglion (in pterygopalatine fossa)','Otic ganglion','Submandibular ganglion','Ciliary ganglion'],
+        correct:0, fact:'The nerve of the pterygoid canal (Vidian nerve) carries preganglionic fibres to the pterygopalatine ganglion, suspended from CN V2 in the pterygopalatine fossa.',
+        imgPrompt:'Human skull pterygopalatine fossa anatomy, pterygopalatine ganglion, maxillary nerve, medical illustration, anatomical cross section'
+      },
+      {
+        label:'End organ',
+        q:'Which of the following is NOT a target of the pterygopalatine ganglion?',
+        answers:['Parotid gland','Lacrimal gland','Nasal mucosa glands','Palatine glands'],
+        correct:0, fact:'The parotid gland is supplied by the otic ganglion (CN IX pathway). The pterygopalatine ganglion supplies lacrimal, nasal, and palatine glands.',
+        imgPrompt:'Human head and neck anatomy, lacrimal gland orbit, nasal cavity mucosa, palatine glands, medical illustration, warm tones'
+      }
+    ],
+    rescue:{q:'The pterygopalatine ganglion hangs from which cranial nerve?',answers:['CN V2 (Maxillary)','CN V3 (Mandibular)','CN VII (Facial)','CN IX (Glossopharyngeal)'],correct:0}
+  },
+  {
+    id:'submandibular', name:'The Jaw', ganglion:'Submandibular Ganglion', cn:'CN VII (Chorda Tympani)',
+    color:'#3a8a6a', emoji:'🕯',
+    etym:'Latin mandibula — jaw',
+    summary:'Sublingual &amp; submandibular salivation',
+    steps:[
+      {
+        label:'Origin',
+        q:'The submandibular ganglion receives preganglionic fibres from which nucleus?',
+        answers:['Superior salivatory nucleus (CN VII)','Inferior salivatory nucleus (CN IX)','Edinger-Westphal (CN III)','Dorsal motor nucleus of X'],
+        correct:0, fact:'Both the pterygopalatine and submandibular ganglia receive preganglionic input from the superior salivatory nucleus via different branches of CN VII.',
+        imgPrompt:'Human brainstem anatomy, facial nerve nucleus, pons cross section, medical textbook illustration, warm sepia anatomical style'
+      },
+      {
+        label:'Foramen',
+        q:'Through which structure does the chorda tympani pass to exit the skull?',
+        answers:['Petrotympanic fissure','Foramen ovale','Stylomastoid foramen','Internal acoustic meatus'],
+        correct:0, fact:'The chorda tympani traverses the middle ear between the malleus and incus, then exits via the petrotympanic fissure into the infratemporal fossa.',
+        imgPrompt:'Human middle ear anatomy, chorda tympani nerve, petrotympanic fissure, tympanic membrane, medical illustration, detailed anatomy'
+      },
+      {
+        label:'Synapse',
+        q:'After joining the lingual nerve, where do fibres synapse?',
+        answers:['Submandibular ganglion (suspended from lingual nerve)','Otic ganglion','Pterygopalatine ganglion','Ciliary ganglion'],
+        correct:0, fact:'The submandibular ganglion is suspended from the lingual nerve (CN V3) in the floor of the mouth, just above the submandibular gland.',
+        imgPrompt:'Human floor of mouth anatomy, submandibular ganglion, lingual nerve, submandibular gland, medical illustration, anatomical cross section'
+      },
+      {
+        label:'End organ',
+        q:'Which glands are innervated by postganglionic fibres from the submandibular ganglion?',
+        answers:['Submandibular & sublingual salivary glands','Parotid gland only','Lacrimal and sublingual glands','All three major salivary glands'],
+        correct:0, fact:'Postganglionic fibres supply the submandibular gland directly and travel with the lingual nerve to reach the sublingual gland.',
+        imgPrompt:'Human submandibular gland anatomy, sublingual gland, floor of mouth, salivary gland histology, medical illustration, warm amber tones'
+      }
+    ],
+    rescue:{q:'The chorda tympani is a branch of which cranial nerve?',answers:['CN VII (Facial)','CN V3 (Mandibular)','CN IX (Glossopharyngeal)','CN X (Vagus)'],correct:0}
+  },
+  {
+    id:'otic', name:'The Ear', ganglion:'Otic Ganglion', cn:'CN IX (Lesser Petrosal)',
+    color:'#c84a30', emoji:'🕯',
+    etym:'Greek otikos — of the ear',
+    summary:'Parotid salivation',
+    steps:[
+      {
+        label:'Origin',
+        q:'Which nucleus provides preganglionic parasympathetic fibres for the otic ganglion?',
+        answers:['Inferior salivatory nucleus (CN IX)','Superior salivatory nucleus (CN VII)','Edinger-Westphal nucleus (CN III)','Dorsal nucleus of vagus (CN X)'],
+        correct:0, fact:'The inferior salivatory nucleus in the medulla/pons junction gives rise to preganglionic fibres carried by CN IX.',
+        imgPrompt:'Human medulla oblongata anatomy cross section, inferior salivatory nucleus, CN IX glossopharyngeal nerve origin, medical illustration'
+      },
+      {
+        label:'Foramen',
+        q:'Through which foramen does the lesser petrosal nerve exit the skull to reach the otic ganglion?',
+        answers:['Foramen ovale','Foramen spinosum','Jugular foramen','Foramen lacerum'],
+        correct:0, fact:'The lesser petrosal nerve exits the skull through the foramen ovale (or a small canal near it) to synapse in the otic ganglion.',
+        imgPrompt:'Human skull base anatomy, foramen ovale, middle cranial fossa, sphenoid bone, medical illustration, detailed anatomical cross section'
+      },
+      {
+        label:'Synapse',
+        q:'Where is the otic ganglion located?',
+        answers:['Infratemporal fossa, just below foramen ovale','Pterygopalatine fossa','Floor of the orbit','Posterior cranial fossa'],
+        correct:0, fact:'The otic ganglion lies in the infratemporal fossa immediately below the foramen ovale, medial to the mandibular nerve (CN V3).',
+        imgPrompt:'Human infratemporal fossa anatomy, otic ganglion location, mandibular nerve, medial pterygoid muscle, medical illustration, warm tones'
+      },
+      {
+        label:'End organ',
+        q:'What is the primary secretomotor target of the otic ganglion?',
+        answers:['Parotid gland (via auriculotemporal nerve)','Submandibular gland','Lacrimal gland','Sublingual gland'],
+        correct:0, fact:'Postganglionic fibres join the auriculotemporal nerve (CN V3) to supply secretomotor innervation to the parotid gland. Damage can cause Frey\'s syndrome.',
+        imgPrompt:'Human parotid gland anatomy, auriculotemporal nerve, parotid region, surgical anatomy, medical illustration, warm sepia tones'
+      }
+    ],
+    rescue:{q:'Frey\'s syndrome (gustatory sweating) is a complication of surgery near which gland?',answers:['Parotid gland','Submandibular gland','Sublingual gland','Lacrimal gland'],correct:0}
+  }
+];
+
+const AVATARS = [
+  {emoji:'🎓', label:'Student'},
+  {emoji:'🩺', label:'Doctor'},
+  {emoji:'🔬', label:'Researcher'},
+  {emoji:'⚡', label:'Cyber'},
+  {emoji:'🌸', label:'Kawaii'},
+];
+
+// ─── STATE ──────────────────────────────────────────────────────
+let selectedPathway = -1, selectedAvatar = -1;
+let health = 100, stepIdx = 0, score = 0, totalQ = 0;
+let timerInterval = null, timerSecs = 20;
+let currentPathway = null;
+let pendingRescue = false;
+
+// ─── LANDING BUILD ───────────────────────────────────────────────
+function buildLanding(){
+  const cr = document.getElementById('candle-row');
+  PATHWAYS.forEach((p,i)=>{
+    const d = document.createElement('div');
+    d.className='candle-card';
+    d.innerHTML=`<span class="cc-flame">🕯</span><div class="cc-name" style="color:${p.color}">${p.name}</div><div class="cc-ganglion">${p.ganglion}</div><div class="cc-cn">${p.etym}</div>`;
+    d.onclick=()=>selectPathway(i, d);
+    cr.appendChild(d);
+  });
+
+  const ar = document.getElementById('avatar-row');
+  AVATARS.forEach((a,i)=>{
+    const d = document.createElement('div');
+    d.className='avatar-pick';
+    d.innerHTML=`${a.emoji}<span class="avatar-label">${a.label}</span>`;
+    d.onclick=()=>selectAvatar(i, d);
+    ar.appendChild(d);
+  });
+}
+
+function selectPathway(i, el){
+  selectedPathway=i;
+  document.querySelectorAll('.candle-card').forEach(c=>c.classList.remove('chosen'));
+  el.classList.add('chosen');
+  checkStart();
+}
+
+function selectAvatar(i, el){
+  selectedAvatar=i;
+  document.querySelectorAll('.avatar-pick').forEach(c=>c.classList.remove('chosen'));
+  el.classList.add('chosen');
+  checkStart();
+}
+
+function checkStart(){
+  document.getElementById('start-btn').disabled = (selectedPathway<0 || selectedAvatar<0);
+}
+
+// ─── HIGGSFIELD IMAGE GEN ─────────────────────────────────────────
+const imgCache = {};
+
+async function generateBgImage(prompt, stepKey){
+  // Higgsfield image generation disabled — using colour fallbacks
+  return;
+}
+
+function applyBgImage(url){
+  const el = document.getElementById('scene-img');
+  el.style.backgroundImage = `url(${url})`;
+  el.classList.add('visible');
+}
+
+function clearBgImage(){
+  const el = document.getElementById('scene-img');
+  el.classList.remove('visible');
+  el.style.backgroundImage = '';
+}
+
+// ─── SVG FALLBACK BG COLOURS ─────────────────────────────────────
+const FOSSA_COLORS = {
+  'Origin':'rgba(40,20,5,1)',
+  'Foramen':'rgba(20,30,40,1)',
+  'Synapse':'rgba(30,15,40,1)',
+  'End organ':'rgba(10,30,15,1)'
+};
+
+function setFallbackBg(stepLabel){
+  const c = FOSSA_COLORS[stepLabel] || 'rgba(10,7,4,1)';
+  document.getElementById('scene-bg').style.background = c;
+}
+
+// ─── GAME START ──────────────────────────────────────────────────
+function startGame(){
+  currentPathway = PATHWAYS[selectedPathway];
+  stepIdx = 0; health = 100; score = 0; totalQ = 0;
+
+  document.getElementById('avatar-display').textContent = AVATARS[selectedAvatar].emoji;
+  document.getElementById('pathway-name-display').innerHTML = `${currentPathway.name}<div style="font-size:11px;color:var(--muted);font-family:'Lato',sans-serif;margin-top:4px">${currentPathway.ganglion}</div>`;
+
+  switchScreen('screen-game');
+  document.getElementById('health-bar-wrap').style.display='flex';
+  document.getElementById('timer-wrap').style.display='block';
+  document.getElementById('candle-wrap').style.display='flex';
+
+  buildProgressTrack();
+  showStep();
+}
+
+function switchScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function buildProgressTrack(){
+  const track = document.getElementById('progress-track');
+  track.innerHTML = '';
+  currentPathway.steps.forEach((s,i)=>{
+    const d = document.createElement('div');
+    d.className = 'prog-step' + (i===0?' current':'');
+    d.id = `ps-${i}`;
+    d.innerHTML = `<div class="step-dot"></div><span>${s.label}</span>`;
+    track.appendChild(d);
+  });
+}
+
+function updateProgressTrack(){
+  currentPathway.steps.forEach((s,i)=>{
+    const el = document.getElementById(`ps-${i}`);
+    if(!el) return;
+    el.className = 'prog-step' + (i<stepIdx?' done':i===stepIdx?' current':'');
+  });
+}
+
+// ─── STEP DISPLAY ────────────────────────────────────────────────
+function showStep(){
+  if(stepIdx >= currentPathway.steps.length){ endGame(); return; }
+
+  const step = currentPathway.steps[stepIdx];
+  totalQ++;
+
+  document.getElementById('step-label').textContent = `Step ${stepIdx+1} of ${currentPathway.steps.length} · ${step.label}`;
+  document.getElementById('question-text').textContent = step.q;
+
+  // Re-animate
+  ['question-text','answers-grid'].forEach(id=>{
+    const el = document.getElementById(id);
+    el.style.animation='none'; void el.offsetWidth;
+    el.style.animation='';
+  });
+
+  const grid = document.getElementById('answers-grid');
+  const shuffled = shuffleAnswers(step.answers, step.correct);
+  grid.innerHTML = '';
+  shuffled.forEach(({text, isCorrect}, i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = text;
+    btn.style.animationDelay = `${i*0.06}s`;
+    btn.onclick = ()=>handleAnswer(btn, isCorrect, step.fact);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('fact-box').className = 'fact-box';
+  document.getElementById('fact-box').textContent = '';
+  const nb = document.getElementById('next-btn');
+  nb.className = 'next-btn';
+
+  updateProgressTrack();
+  updateHealthBar();
+  startTimer();
+
+  // Generate background image
+  setFallbackBg(step.label);
+  generateBgImage(step.imgPrompt, `${currentPathway.id}-${stepIdx}`);
+}
+
+function shuffleAnswers(answers, correctIdx){
+  const items = answers.map((text,i)=>({text, isCorrect: i===correctIdx}));
+  for(let i=items.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
+
+// ─── ANSWER HANDLING ─────────────────────────────────────────────
+function handleAnswer(btn, isCorrect, fact){
+  clearTimer();
+  document.querySelectorAll('.answer-btn').forEach(b=>b.disabled=true);
+
+  if(isCorrect){
+    btn.classList.add('correct');
+    score++;
+    animateAvatar('forward');
+    health = Math.min(100, health + 5);
+  } else {
+    btn.classList.add('wrong');
+    // highlight correct
+    document.querySelectorAll('.answer-btn').forEach(b=>{
+      if(b.textContent === currentPathway.steps[stepIdx].answers[currentPathway.steps[stepIdx].correct])
+        b.classList.add('correct');
+    });
+    animateAvatar('back');
+    health = Math.max(0, health - 20);
+  }
+
+  updateHealthBar();
+
+  const fb = document.getElementById('fact-box');
+  fb.textContent = fact;
+  fb.classList.add('show');
+
+  document.getElementById('next-btn').classList.add('visible');
+
+  // Check rescue
+  if(health <= 25 && !pendingRescue && stepIdx < currentPathway.steps.length-1){
+    pendingRescue = true;
+    setTimeout(showRescue, 1200);
+  }
+}
+
+function nextStep(){
+  stepIdx++;
+  document.getElementById('next-btn').classList.remove('visible');
+  showStep();
+}
+
+// ─── AVATAR ANIMATION ────────────────────────────────────────────
+function animateAvatar(dir){
+  const av = document.getElementById('avatar-display');
+  av.className = 'avatar-display';
+  void av.offsetWidth;
+  av.className = `avatar-display step-${dir==='forward'?'forward':'back'}`;
+}
+
+// ─── HEALTH ─────────────────────────────────────────────────────
+function updateHealthBar(){
+  const fill = document.getElementById('health-fill');
+  fill.style.width = health + '%';
+  fill.style.background = health > 60 ? 'var(--amber)' : health > 30 ? '#e88020' : 'var(--red)';
+  // adjust flame filter
+  const fw = document.getElementById('candle-wrap');
+  if(fw) fw.style.filter = health < 30 ? 'brightness(0.7)' : 'none';
+}
+
+// ─── TIMER ──────────────────────────────────────────────────────
+function startTimer(){
+  timerSecs = 20;
+  updateTimerDisplay();
+  clearTimer();
+  timerInterval = setInterval(()=>{
+    timerSecs--;
+    updateTimerDisplay();
+    if(timerSecs <= 0){
+      clearTimer();
+      // time out = wrong answer
+      document.querySelectorAll('.answer-btn').forEach(b=>{
+        b.disabled=true;
+        if(b.textContent === currentPathway.steps[stepIdx].answers[currentPathway.steps[stepIdx].correct])
+          b.classList.add('correct');
+      });
+      animateAvatar('back');
+      health = Math.max(0, health-20);
+      updateHealthBar();
+      const fb = document.getElementById('fact-box');
+      fb.textContent = '⏱ Time\'s up! ' + currentPathway.steps[stepIdx].fact;
+      fb.classList.add('show');
+      document.getElementById('next-btn').classList.add('visible');
+    }
+  }, 1000);
+}
+
+function clearTimer(){ if(timerInterval){ clearInterval(timerInterval); timerInterval=null; } }
+
+function updateTimerDisplay(){
+  const circ = document.getElementById('timer-ring');
+  const num = document.getElementById('timer-num');
+  const pct = timerSecs/20;
+  circ.style.strokeDashoffset = 113*(1-pct);
+  circ.style.stroke = timerSecs>10?'#c8902a':timerSecs>5?'#e88020':'#e05030';
+  num.textContent = timerSecs;
+  num.style.color = timerSecs>10?'var(--amber)':timerSecs>5?'#e88020':'var(--red)';
+}
+
+// ─── RESCUE ──────────────────────────────────────────────────────
+function showRescue(){
+  const r = currentPathway.rescue;
+  document.getElementById('rescue-q').textContent = r.q;
+  const ra = document.getElementById('rescue-answers');
+  ra.innerHTML='';
+  const shuffled = shuffleAnswers(r.answers, r.correct);
+  shuffled.forEach(({text, isCorrect})=>{
+    const btn = document.createElement('button');
+    btn.className='rescue-btn';
+    btn.textContent=text;
+    btn.onclick=()=>handleRescue(btn, isCorrect, shuffled);
+    ra.appendChild(btn);
+  });
+  document.getElementById('rescue-overlay').classList.add('active');
+}
+
+function handleRescue(btn, isCorrect, all){
+  document.querySelectorAll('.rescue-btn').forEach(b=>b.disabled=true);
+  btn.classList.add(isCorrect?'correct':'wrong');
+  if(!isCorrect){
+    all.forEach(({isCorrect: ic}, i)=>{
+      if(ic) document.querySelectorAll('.rescue-btn')[i].classList.add('correct');
+    });
+  }
+  health = isCorrect ? 70 : Math.min(health+20, 40);
+  updateHealthBar();
+  setTimeout(()=>{
+    document.getElementById('rescue-overlay').classList.remove('active');
+    pendingRescue=false;
+  }, 1800);
+}
+
+// ─── END ────────────────────────────────────────────────────────
+function endGame(){
+  clearTimer();
+  clearBgImage();
+  document.getElementById('health-bar-wrap').style.display='none';
+  document.getElementById('timer-wrap').style.display='none';
+  document.getElementById('candle-wrap').style.display='none';
+
+  document.getElementById('score-badge').textContent = `${score}/${totalQ}`;
+
+  const summary = document.getElementById('end-summary');
+  summary.innerHTML='';
+  PATHWAYS.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='end-card';
+    d.style.animationDelay=Math.random()*.4+'s';
+    d.style.borderColor=p.color;
+    d.innerHTML=`<div class="end-card-name" style="color:${p.color}">${p.name}</div><div class="end-card-effect">${p.ganglion}<br><em style="font-size:10px;opacity:.7">${p.etym}</em><br>${p.summary}</div>`;
+    summary.appendChild(d);
+  });
+
+  const shareText = `🕯 Follow the Flame: I scored ${score}/${totalQ} on "${currentPathway.name}" (${currentPathway.ganglion})! Parasympathetic anatomy game.`;
+  document.getElementById('share-txt').textContent = shareText;
+
+  switchScreen('screen-end');
+}
+
+function restartGame(){
+  selectedPathway=-1; selectedAvatar=-1;
+  Object.keys(imgCache).forEach(k => delete imgCache[k]);
+  document.querySelectorAll('.candle-card').forEach(c=>c.classList.remove('chosen'));
+  document.querySelectorAll('.avatar-pick').forEach(c=>c.classList.remove('chosen'));
+  document.getElementById('start-btn').disabled=true;
+  clearBgImage();
+  switchScreen('screen-landing');
+}
+
+function copyShare(){
+  navigator.clipboard.writeText(document.getElementById('share-txt').textContent);
+  document.getElementById('share-txt').textContent='Copied! ✓';
+  setTimeout(()=>{ document.getElementById('share-txt').textContent = `🕯 Follow the Flame: I scored ${score}/${totalQ} on "${currentPathway.name}" (${currentPathway.ganglion})!`; }, 2000);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', buildLanding);
+</script>
+</body>
+</html>
